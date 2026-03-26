@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.npm
+
+# Environment - NEVER commit secrets
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/
+build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Claude Code
+.claude/
+
+# PostgreSQL
+*.sql.bak

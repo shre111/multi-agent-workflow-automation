@@ -6,6 +6,10 @@ import { StatusBadge } from '../components/shared/StatusBadge.jsx';
 import { WorkflowForm } from '../components/workflows/WorkflowForm.jsx';
 import { TriggerModal } from '../components/workflows/TriggerModal.jsx';
 
+const AGENT_COLORS = {
+  researcher: '#38bdf8', writer: '#a78bfa', reviewer: '#fb923c',
+};
+
 export function WorkflowsPage() {
   const qc = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
@@ -24,12 +28,15 @@ export function WorkflowsPage() {
   });
 
   return (
-    <div style={{ padding: 32 }}>
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 28 }}>
+    <div style={{ padding: '32px 36px', maxWidth: 1100 }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', marginBottom: 32 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700 }}>Workflows</h1>
-          <p style={{ color: '#64748b', fontSize: 14, marginTop: 4 }}>
-            Configure and manage your multi-agent automation pipelines
+          <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 4 }}>
+            Workflows
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
+            Configure and trigger your multi-agent automation pipelines
           </p>
         </div>
         <button className="btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setShowCreate(true)}>
@@ -37,65 +44,86 @@ export function WorkflowsPage() {
         </button>
       </div>
 
-      {isLoading && <div style={{ color: '#64748b' }}>Loading workflows...</div>}
-
-      {workflows.length === 0 && !isLoading && (
-        <div className="card" style={{ textAlign: 'center', padding: 40 }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>⚙️</div>
-          <p style={{ color: '#94a3b8', marginBottom: 16 }}>No workflows yet</p>
-          <button className="btn-primary" onClick={() => setShowCreate(true)}>
-            Create your first workflow
-          </button>
+      {isLoading && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-secondary)' }}>
+          <span className="spinner" /> Loading…
         </div>
       )}
 
-      <div style={{ display: 'grid', gap: 16 }}>
+      {!isLoading && workflows.length === 0 && (
+        <div className="card empty-state">
+          <div className="empty-state-icon">⚡</div>
+          <div className="empty-state-title">No workflows yet</div>
+          <div className="empty-state-desc">Create your first workflow to start automating with AI agents.</div>
+          <button className="btn-primary" onClick={() => setShowCreate(true)}>Create Workflow</button>
+        </div>
+      )}
+
+      <div style={{ display: 'grid', gap: 14 }}>
         {workflows.map(wf => (
-          <div key={wf.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div key={wf.id} className="card" style={{ padding: '18px 22px', display: 'flex', alignItems: 'center', gap: 20 }}>
+
+            {/* Left: info */}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                <Link to={`/workflows/${wf.id}`} style={{ fontWeight: 600, fontSize: 15, color: '#f1f5f9' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
+                <Link to={`/workflows/${wf.id}`} style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
                   {wf.name}
                 </Link>
                 <StatusBadge status={wf.status} />
               </div>
+
               {wf.description && (
-                <p style={{ fontSize: 13, color: '#64748b', marginBottom: 6 }}>{wf.description}</p>
+                <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10, lineHeight: 1.5 }}>
+                  {wf.description}
+                </p>
               )}
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {(wf.agent_chain || []).map((a, i) => (
-                  <span key={i} style={{
-                    fontSize: 12, padding: '2px 10px', borderRadius: 12,
-                    background: '#1e293b', color: '#94a3b8', border: '1px solid #334155',
-                  }}>
-                    {a}
+
+              {/* Agent chain pills */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                {(wf.agent_chain || []).map((agent, i) => (
+                  <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{
+                      fontSize: 11, padding: '3px 10px', borderRadius: 99, fontWeight: 600,
+                      background: `${AGENT_COLORS[agent] || '#6366f1'}15`,
+                      color: AGENT_COLORS[agent] || '#6366f1',
+                      border: `1px solid ${AGENT_COLORS[agent] || '#6366f1'}30`,
+                      textTransform: 'capitalize',
+                    }}>
+                      {agent}
+                    </span>
+                    {i < wf.agent_chain.length - 1 && (
+                      <span style={{ color: 'var(--text-muted)', fontSize: 10 }}>›</span>
+                    )}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-              <div style={{ textAlign: 'center', minWidth: 60 }}>
-                <div style={{ fontSize: 18, fontWeight: 700 }}>{wf.total_runs || 0}</div>
-                <div style={{ fontSize: 11, color: '#64748b' }}>runs</div>
-              </div>
-              <div style={{ textAlign: 'center', minWidth: 60 }}>
-                <div style={{ fontSize: 18, fontWeight: 700, color: '#10b981' }}>{wf.completed_runs || 0}</div>
-                <div style={{ fontSize: 11, color: '#64748b' }}>done</div>
-              </div>
+            {/* Middle: stats */}
+            <div style={{ display: 'flex', gap: 20, flexShrink: 0 }}>
+              {[
+                { val: wf.total_runs || 0,     label: 'runs',      color: 'var(--text-primary)' },
+                { val: wf.completed_runs || 0, label: 'completed', color: '#10b981' },
+                { val: wf.failed_runs || 0,    label: 'failed',    color: '#f43f5e' },
+              ].map(({ val, label, color }) => (
+                <div key={label} style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: 20, fontWeight: 800, color, lineHeight: 1 }}>{val}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: 3 }}>{label}</div>
+                </div>
+              ))}
+            </div>
 
-              <button className="btn-primary" onClick={() => setTriggerWorkflow(wf)}
-                style={{ fontSize: 13, padding: '7px 14px' }}>
+            {/* Right: actions */}
+            <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+              <button className="btn-primary btn-sm" onClick={() => setTriggerWorkflow(wf)}>
                 ▶ Run
               </button>
-              <button className="btn-secondary" onClick={() => setEditWorkflow(wf)}
-                style={{ fontSize: 13, padding: '7px 12px' }}>
+              <button className="btn-secondary btn-sm" onClick={() => setEditWorkflow(wf)}>
                 Edit
               </button>
-              <button className="btn-danger" onClick={() => {
+              <button className="btn-ghost btn-sm" onClick={() => {
                 if (confirm(`Archive "${wf.name}"?`)) deleteMutation.mutate(wf.id);
-              }}
-                style={{ fontSize: 13, padding: '7px 12px' }}>
+              }}>
                 ✕
               </button>
             </div>
@@ -104,16 +132,10 @@ export function WorkflowsPage() {
       </div>
 
       {(showCreate || editWorkflow) && (
-        <WorkflowForm
-          workflow={editWorkflow}
-          onClose={() => { setShowCreate(false); setEditWorkflow(null); }}
-        />
+        <WorkflowForm workflow={editWorkflow} onClose={() => { setShowCreate(false); setEditWorkflow(null); }} />
       )}
       {triggerWorkflow && (
-        <TriggerModal
-          workflow={triggerWorkflow}
-          onClose={() => setTriggerWorkflow(null)}
-        />
+        <TriggerModal workflow={triggerWorkflow} onClose={() => setTriggerWorkflow(null)} />
       )}
     </div>
   );

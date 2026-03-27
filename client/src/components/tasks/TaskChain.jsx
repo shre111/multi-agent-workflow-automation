@@ -2,65 +2,93 @@ import { useState } from 'react';
 import { StatusBadge } from '../shared/StatusBadge.jsx';
 import { StreamViewer } from '../agents/StreamViewer.jsx';
 
-const AGENT_ICONS = { researcher: '🔬', writer: '✍️', reviewer: '🔍' };
-const AGENT_COLORS = {
-  researcher: { border: '#0ea5e9', bg: 'rgba(14,165,233,0.08)' },
-  writer: { border: '#a855f7', bg: 'rgba(168,85,247,0.08)' },
-  reviewer: { border: '#f59e0b', bg: 'rgba(245,158,11,0.08)' },
+const AGENTS = {
+  researcher: { icon: '🔬', color: '#38bdf8', label: 'Researcher', desc: 'Research & analysis' },
+  writer:     { icon: '✍️', color: '#a78bfa', label: 'Writer',     desc: 'Document drafting' },
+  reviewer:   { icon: '🔍', color: '#fb923c', label: 'Reviewer',   desc: 'Review & refinement' },
 };
 
 export function TaskChain({ tasks = [], runState }) {
   const [expandedTask, setExpandedTask] = useState(null);
 
-  if (tasks.length === 0) {
-    return <div style={{ color: '#64748b', fontSize: 14 }}>No tasks yet</div>;
+  if (!tasks.length) {
+    return (
+      <div style={{ textAlign: 'center', padding: '28px', color: 'var(--text-secondary)', fontSize: 13 }}>
+        <span className="spinner" style={{ marginRight: 8 }} />
+        Initializing agent pipeline…
+      </div>
+    );
   }
 
   return (
     <div>
-      {/* Chain visualization */}
-      <div style={{ display: 'flex', alignItems: 'stretch', gap: 0, marginBottom: 24, overflow: 'auto' }}>
+      {/* ── Pipeline visual ── */}
+      <div style={{ display: 'flex', alignItems: 'stretch', gap: 0, marginBottom: 24, overflowX: 'auto', paddingBottom: 4 }}>
         {tasks.map((task, i) => {
-          const liveState = runState?.tasks?.[task.id];
-          const status = liveState?.status || task.status;
-          const agentType = task.agent_type;
-          const colors = AGENT_COLORS[agentType] || { border: '#334155', bg: 'rgba(51,65,85,0.1)' };
+          const liveStatus = runState?.tasks?.[task.id]?.status || task.status;
+          const agent = AGENTS[task.agent_type] || { icon: '🤖', color: '#6366f1', label: task.agent_type, desc: '' };
           const isExpanded = expandedTask === task.id;
+          const isRunning = liveStatus === 'running';
+          const isDone = liveStatus === 'completed';
+          const isFailed = liveStatus === 'failed';
 
           return (
-            <div key={task.id} style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
-              {/* Task Node */}
+            <div key={task.id} style={{ display: 'flex', alignItems: 'center' }}>
+              {/* Node */}
               <div
                 onClick={() => setExpandedTask(isExpanded ? null : task.id)}
+                className={`pipeline-node ${isRunning ? 'running' : ''} ${isExpanded ? 'active' : ''}`}
                 style={{
-                  background: colors.bg, border: `1px solid ${colors.border}`,
-                  borderRadius: 10, padding: '14px 18px', cursor: 'pointer',
-                  minWidth: 160, textAlign: 'center',
-                  transition: 'all 0.15s',
-                  boxShadow: isExpanded ? `0 0 0 2px ${colors.border}` : 'none',
+                  '--node-color': agent.color,
+                  borderColor: isExpanded ? agent.color : isFailed ? '#f43f5e' : isDone ? '#10b98130' : 'var(--border-light)',
+                  background: isExpanded
+                    ? `linear-gradient(135deg, ${agent.color}12, ${agent.color}06)`
+                    : isDone ? 'rgba(16,185,129,0.04)' : 'var(--bg-tertiary)',
+                  minWidth: 160,
                 }}
               >
-                <div style={{ fontSize: 24, marginBottom: 6 }}>
-                  {AGENT_ICONS[agentType] || '🤖'}
+                {/* Status ring */}
+                <div style={{
+                  width: 48, height: 48, borderRadius: '50%', margin: '0 auto 10px',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 22,
+                  background: `${agent.color}15`,
+                  border: `2px solid ${
+                    isRunning ? agent.color :
+                    isDone ? '#10b98160' :
+                    isFailed ? '#f43f5e60' : agent.color + '30'
+                  }`,
+                  boxShadow: isRunning ? `0 0 12px ${agent.color}40` : 'none',
+                  transition: 'all 0.3s',
+                }}>
+                  {isDone
+                    ? <span style={{ color: '#10b981', fontSize: 20 }}>✓</span>
+                    : isFailed
+                    ? <span style={{ color: '#f43f5e', fontSize: 20 }}>✕</span>
+                    : task.agent_type === 'researcher' ? '🔬'
+                    : task.agent_type === 'writer' ? '✍️' : '🔍'
+                  }
                 </div>
-                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6, textTransform: 'capitalize' }}>
-                  {agentType}
+
+                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4, color: 'var(--text-primary)' }}>
+                  {agent.label}
                 </div>
-                <StatusBadge status={status} />
-                {task.tokens_used > 0 && (
-                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-                    {task.tokens_used.toLocaleString()} tokens
-                  </div>
-                )}
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8 }}>
+                  {agent.desc}
+                </div>
+                <StatusBadge status={liveStatus} />
+
+                {/* Expand hint */}
+                <div style={{ fontSize: 10, color: agent.color, marginTop: 8, fontWeight: 600 }}>
+                  {isExpanded ? '▲ collapse' : '▼ view output'}
+                </div>
               </div>
 
-              {/* Arrow connector */}
+              {/* Arrow */}
               {i < tasks.length - 1 && (
-                <div style={{
-                  padding: '0 8px', color: '#334155', fontSize: 20,
-                  flexShrink: 0,
-                }}>
-                  →
+                <div style={{ padding: '0 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                  <div style={{ width: 32, height: 2, background: isDone ? '#10b98140' : 'var(--border)' }} />
+                  <div style={{ fontSize: 12, color: isDone ? '#10b98180' : 'var(--text-muted)', marginTop: -1 }}>▶</div>
                 </div>
               )}
             </div>
@@ -68,34 +96,51 @@ export function TaskChain({ tasks = [], runState }) {
         })}
       </div>
 
-      {/* Expanded output panel */}
+      {/* ── Expanded output panel ── */}
       {expandedTask && (() => {
         const task = tasks.find(t => t.id === expandedTask);
         if (!task) return null;
-        const liveState = runState?.tasks?.[task.id];
-        const status = liveState?.status || task.status;
-        const colors = AGENT_COLORS[task.agent_type] || { border: '#334155' };
+        const liveStatus = runState?.tasks?.[task.id]?.status || task.status;
+        const agent = AGENTS[task.agent_type] || { icon: '🤖', color: '#6366f1', label: task.agent_type };
 
         return (
           <div style={{
-            border: `1px solid ${colors.border}`,
-            borderRadius: 10, padding: 20,
-            background: 'rgba(0,0,0,0.2)',
+            border: `1px solid ${agent.color}35`,
+            borderRadius: 12, padding: 24,
+            background: `linear-gradient(135deg, ${agent.color}06, transparent)`,
+            animation: 'fadeIn 0.2s ease',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-              <span style={{ fontSize: 20 }}>{AGENT_ICONS[task.agent_type]}</span>
-              <span style={{ fontWeight: 600, textTransform: 'capitalize', fontSize: 15 }}>
-                {task.agent_type} Agent Output
-              </span>
-              <StatusBadge status={status} />
+            {/* Panel header */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
+              <div style={{
+                width: 34, height: 34, borderRadius: 8, display: 'flex',
+                alignItems: 'center', justifyContent: 'center', fontSize: 18,
+                background: `${agent.color}18`, border: `1px solid ${agent.color}30`,
+              }}>
+                {task.agent_type === 'researcher' ? '🔬' : task.agent_type === 'writer' ? '✍️' : '🔍'}
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{agent.label} Agent</div>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                  Step {task.sequence_num + 1} of {tasks.length}
+                </div>
+              </div>
+              <StatusBadge status={liveStatus} />
+              {task.tokens_used > 0 && (
+                <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 4 }}>
+                  {task.tokens_used.toLocaleString()} tokens
+                </span>
+              )}
               <button
                 onClick={() => setExpandedTask(null)}
-                style={{ marginLeft: 'auto', background: 'none', color: '#64748b', padding: '4px 8px' }}
+                className="btn-ghost btn-sm"
+                style={{ marginLeft: 'auto' }}
               >
-                ✕ Close
+                ✕
               </button>
             </div>
-            <StreamViewer taskId={task.id} taskStatus={status} />
+
+            <StreamViewer taskId={task.id} taskStatus={liveStatus} />
           </div>
         );
       })()}

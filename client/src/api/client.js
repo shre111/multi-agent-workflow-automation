@@ -27,6 +27,7 @@ export const workflowsApi = {
 
 // Runs
 export const runsApi = {
+  list: (status) => api.get('/runs', { params: status ? { status } : {} }),
   get: (runId) => api.get(`/runs/${runId}`),
   getTasks: (runId) => api.get(`/runs/${runId}/tasks`),
   cancel: (runId) => api.delete(`/runs/${runId}`),

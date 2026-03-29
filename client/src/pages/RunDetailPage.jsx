@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { runsApi } from '../api/client.js';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { runsApi, workflowsApi } from '../api/client.js';
 import { StatusBadge } from '../components/shared/StatusBadge.jsx';
 import { TaskChain } from '../components/tasks/TaskChain.jsx';
 import { useWorkflowStore } from '../store/workflowStore.js';
@@ -16,6 +16,7 @@ function formatDuration(start, end) {
 export function RunDetailPage() {
   const { runId } = useParams();
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const { runStates } = useWorkflowStore();
   const liveState = runStates[runId];
 
@@ -26,6 +27,16 @@ export function RunDetailPage() {
       const s = q.state.data?.status;
       return s === 'running' || s === 'pending' ? 3000 : false;
     },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => runsApi.cancel(runId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['run', runId] }),
+  });
+
+  const rerunMutation = useMutation({
+    mutationFn: () => workflowsApi.trigger(run.workflow_id, run.input_data || {}),
+    onSuccess: (data) => navigate(`/runs/${data.runId}`),
   });
 
   useEffect(() => {
@@ -112,7 +123,7 @@ export function RunDetailPage() {
           </div>
 
           {/* Meta */}
-          <div style={{ display: 'flex', gap: 24, flexShrink: 0, textAlign: 'center' }}>
+          <div style={{ display: 'flex', gap: 24, flexShrink: 0, textAlign: 'center', alignItems: 'flex-start' }}>
             {[
               { label: 'Duration',   val: duration || (status === 'running' ? 'running…' : '—'), mono: true },
               { label: 'Tasks Done', val: `${completedTasks} / ${totalTasks}` },
@@ -125,6 +136,30 @@ export function RunDetailPage() {
                 </div>
               </div>
             ))}
+
+            {/* Action buttons */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginLeft: 8 }}>
+              {(status === 'running' || status === 'pending') && (
+                <button
+                  className="btn-secondary btn-sm"
+                  onClick={() => { if (confirm('Cancel this run?')) cancelMutation.mutate(); }}
+                  disabled={cancelMutation.isPending}
+                  style={{ fontSize: 12, whiteSpace: 'nowrap' }}
+                >
+                  {cancelMutation.isPending ? <><span className="spinner" /> Cancelling…</> : '⏹ Cancel Run'}
+                </button>
+              )}
+              {(status === 'completed' || status === 'failed' || status === 'cancelled') && (
+                <button
+                  className="btn-primary btn-sm"
+                  onClick={() => rerunMutation.mutate()}
+                  disabled={rerunMutation.isPending}
+                  style={{ fontSize: 12, whiteSpace: 'nowrap' }}
+                >
+                  {rerunMutation.isPending ? <><span className="spinner" /> Starting…</> : '↩ Re-run'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

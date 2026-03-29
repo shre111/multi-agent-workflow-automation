@@ -5,6 +5,7 @@ import { useWorkflowStore } from '../../store/workflowStore.js';
 const NAV_ITEMS = [
   { to: '/',          label: 'Dashboard', icon: '▦',  end: true },
   { to: '/workflows', label: 'Workflows', icon: '⚡',  end: false },
+  { to: '/runs',      label: 'Runs',      icon: '▶',  end: false },
   { to: '/schedules', label: 'Schedules', icon: '◷',  end: false },
 ];
 

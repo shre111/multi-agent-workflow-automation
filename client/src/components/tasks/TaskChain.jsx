@@ -25,7 +25,12 @@ export function TaskChain({ tasks = [], runState }) {
       {/* ── Pipeline visual ── */}
       <div style={{ display: 'flex', alignItems: 'stretch', gap: 0, marginBottom: 24, overflowX: 'auto', paddingBottom: 4 }}>
         {tasks.map((task, i) => {
-          const liveStatus = runState?.tasks?.[task.id]?.status || task.status;
+          const dbStatus = task.status;
+          const storeStatus = runState?.tasks?.[task.id]?.status;
+          // Trust DB for terminal states; use live store only for active transitions
+          const liveStatus = (dbStatus === 'completed' || dbStatus === 'failed')
+            ? dbStatus
+            : (storeStatus || dbStatus);
           const agent = AGENTS[task.agent_type] || { icon: '🤖', color: '#6366f1', label: task.agent_type, desc: '' };
           const isExpanded = expandedTask === task.id;
           const isRunning = liveStatus === 'running';
@@ -100,7 +105,11 @@ export function TaskChain({ tasks = [], runState }) {
       {expandedTask && (() => {
         const task = tasks.find(t => t.id === expandedTask);
         if (!task) return null;
-        const liveStatus = runState?.tasks?.[task.id]?.status || task.status;
+        const dbStatus = task.status;
+        const storeStatus = runState?.tasks?.[task.id]?.status;
+        const liveStatus = (dbStatus === 'completed' || dbStatus === 'failed')
+          ? dbStatus
+          : (storeStatus || dbStatus);
         const agent = AGENTS[task.agent_type] || { icon: '🤖', color: '#6366f1', label: task.agent_type };
 
         return (

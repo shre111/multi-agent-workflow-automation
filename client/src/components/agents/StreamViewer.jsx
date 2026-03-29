@@ -1,11 +1,51 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useTaskStream } from '../../hooks/useTaskStream.js';
 import ReactMarkdown from 'react-markdown';
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = () => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+  return (
+    <button
+      onClick={handleCopy}
+      className="btn-ghost btn-sm"
+      style={{ fontSize: 11, padding: '4px 10px' }}
+    >
+      {copied ? '✓ Copied' : '⎘ Copy'}
+    </button>
+  );
+}
+
+function DownloadButton({ filename, content }) {
+  const handleDownload = () => {
+    const blob = new Blob([content], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <button
+      onClick={handleDownload}
+      className="btn-ghost btn-sm"
+      style={{ fontSize: 11, padding: '4px 10px' }}
+    >
+      ↓ Download
+    </button>
+  );
+}
 
 export function StreamViewer({ taskId, taskStatus }) {
   const { text, finalOutput, status, isStreaming } = useTaskStream(
     taskId,
-    taskStatus === 'running'
+    taskStatus === 'running' || taskStatus === 'completed'
   );
   const scrollRef = useRef(null);
 
@@ -33,6 +73,11 @@ export function StreamViewer({ taskId, taskStatus }) {
         {text || (taskStatus === 'pending' ? 'Waiting to start...' : 'No output yet')}
         {isStreaming && <span className="stream-cursor" />}
       </div>
+      {text && !isStreaming && (
+        <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end' }}>
+          <CopyButton text={text} />
+        </div>
+      )}
     </div>
   );
 }
@@ -94,10 +139,12 @@ function WriterOutput({ output }) {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-        <h3 style={{ fontSize: 16, color: '#c4b5fd' }}>✍️ {output.title}</h3>
+        <h3 style={{ fontSize: 16, color: '#c4b5fd', flex: 1 }}>✍️ {output.title}</h3>
         {output.word_count && (
           <span style={{ fontSize: 12, color: '#64748b' }}>{output.word_count} words</span>
         )}
+        <CopyButton text={output.body || ''} />
+        <DownloadButton filename={`${(output.title || 'document').replace(/[^a-z0-9]/gi, '_')}.md`} content={output.body || ''} />
       </div>
       <div className="markdown-body card">
         <ReactMarkdown>{output.body}</ReactMarkdown>
@@ -138,9 +185,11 @@ function ReviewerOutput({ output }) {
 
       {output.final_document && (
         <div>
-          <strong style={{ fontSize: 13, color: '#94a3b8', display: 'block', marginBottom: 10 }}>
-            FINAL DOCUMENT
-          </strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <strong style={{ fontSize: 13, color: '#94a3b8', flex: 1 }}>FINAL DOCUMENT</strong>
+            <CopyButton text={output.final_document} />
+            <DownloadButton filename="final_document.md" content={output.final_document} />
+          </div>
           <div className="markdown-body card">
             <ReactMarkdown>{output.final_document}</ReactMarkdown>
           </div>

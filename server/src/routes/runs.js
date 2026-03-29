@@ -4,6 +4,31 @@ import { sendSSEHeaders, subscribeToRun } from '../orchestrator/StreamBroadcaste
 
 const router = Router();
 
+// GET /api/runs - List all runs across all workflows
+router.get('/', async (req, res, next) => {
+  try {
+    const { status, limit = 50, offset = 0 } = req.query;
+    const params = [];
+    let where = '';
+    if (status) {
+      params.push(status);
+      where = `WHERE wr.status = $1`;
+    }
+    params.push(parseInt(limit));
+    params.push(parseInt(offset));
+    const { rows } = await query(
+      `SELECT wr.*, w.name AS workflow_name
+       FROM workflow_runs wr
+       JOIN workflows w ON w.id = wr.workflow_id
+       ${where}
+       ORDER BY wr.created_at DESC
+       LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params
+    );
+    res.json(rows);
+  } catch (err) { next(err); }
+});
+
 // GET /api/runs/:runId - Get run detail + tasks
 router.get('/:runId', async (req, res, next) => {
   try {
